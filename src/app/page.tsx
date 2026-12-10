@@ -11,14 +11,15 @@ import { db } from "@/db";
 import { travellerProfiles, users } from "@/db/schema";
 import { friendsGoingLabel, getFriendsGoingByEvent } from "@/lib/data/events";
 import { getBirthdayPerksForListings } from "@/lib/data/birthday";
-import { AFCON_CLUB_ENABLED } from "@/lib/feature-flags";
+import { AFCON_CLUB_ENABLED, FOCUS_MODE } from "@/lib/feature-flags";
 import { getJourneyTagsForListings, getJourneys, searchListings } from "@/lib/data/journeys";
 import { getListingImageIds } from "@/lib/data/listing-images";
 import { getRatingSummaries } from "@/lib/data/reviews";
 import { journeyTheme } from "@/lib/journey-theme";
 import { getSession } from "@/lib/session";
 import { getTonightFeed } from "@/lib/data/tonight";
-import { getHomeDrops, getHomeXpDrops, type DropView, type XpDropView } from "@/lib/data/drops";
+import { getHomeDrops, getHomeXpDrops } from "@/lib/data/drops";
+import { DailyDropStrip } from "@/components/daily-drop-strip";
 import { formatKampalaDayTime, formatKampalaTime } from "@/lib/kampala-time";
 import { parseHomeFilter, type HomeFilter, type TonightCard } from "@/lib/tonight";
 import { getTonightUpdates } from "@/lib/data/tonight-updates";
@@ -29,6 +30,9 @@ const CATEGORIES = [
   { href: "/explore", label: "Explore Uganda" },
   { href: "/social", label: "Meet & Connect" },
 ];
+
+// Focus mode drops the Social link from the category strip.
+const VISIBLE_CATEGORIES = FOCUS_MODE ? CATEGORIES.filter((c) => c.href !== "/social") : CATEGORIES;
 
 const REWARD_STEPS = [
   {
@@ -176,7 +180,7 @@ function CategoryMarquee() {
       <div className="flex w-max gap-16 py-5 animate-marquee group-hover/marquee:[animation-play-state:paused] group-focus-within/marquee:[animation-play-state:paused]">
         {[0, 1].map((copy) => (
           <div key={copy} className="flex shrink-0 items-center gap-16" aria-hidden={copy === 1}>
-            {CATEGORIES.map((c, i) => (
+            {VISIBLE_CATEGORIES.map((c, i) => (
               <span key={c.label} className="flex shrink-0 items-center gap-16">
                 <Link
                   href={c.href}
@@ -185,71 +189,12 @@ function CategoryMarquee() {
                 >
                   {c.label}
                 </Link>
-                {i < CATEGORIES.length - 1 && <span className="text-2xl text-ink/20">/</span>}
+                {i < VISIBLE_CATEGORIES.length - 1 && <span className="text-2xl text-ink/20">/</span>}
               </span>
             ))}
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-/** The Daily Drop, above the "today" cards: today's (to use tonight) and
- * tomorrow's once announced at 5 pm (to claim now). Hidden when neither. */
-function DailyDropStrip({
-  today,
-  tomorrow,
-  xpToday,
-  xpTomorrow,
-}: {
-  today: DropView | null;
-  tomorrow: DropView | null;
-  xpToday: XpDropView | null;
-  xpTomorrow: XpDropView | null;
-}) {
-  const items = [
-    today && { drop: today, label: `Today's Drop · until ${formatKampalaTime(today.redeemUntil)}` },
-    tomorrow && { drop: tomorrow, label: "Tomorrow's Drop · claim now" },
-  ].filter((x): x is { drop: DropView; label: string } => Boolean(x));
-  const xpItems = [
-    xpToday && { drop: xpToday, label: "Today's Points Drop" },
-    xpTomorrow && { drop: xpTomorrow, label: "Tomorrow's Points Drop" },
-  ].filter((x): x is { drop: XpDropView; label: string } => Boolean(x));
-  if (items.length === 0 && xpItems.length === 0) return null;
-
-  return (
-    <div className="mt-8 grid gap-4 sm:grid-cols-2">
-      {xpItems.map(({ drop, label }) => (
-        <Link
-          key={drop.date}
-          href="/drops"
-          className="group border-2 border-ember bg-white p-6 transition-colors duration-200 hover:bg-ember/5"
-        >
-          <p className="eyebrow text-ember">{label}</p>
-          <h3 className="font-serif-editorial mt-3 text-xl text-ink">
-            +{drop.xp} points for a visit in {drop.area}
-          </h3>
-          <p className="mt-2 text-sm text-ink/55">Any Wano partner there · show your QR</p>
-        </Link>
-      ))}
-      {items.map(({ drop, label }) => {
-        const left = Math.max(0, drop.cap - drop.claimed);
-        return (
-          <Link
-            key={drop.dropId}
-            href="/drops"
-            className="group border-2 border-ember bg-white p-6 transition-colors duration-200 hover:bg-ember/5"
-          >
-            <p className="eyebrow text-ember">{label}</p>
-            <h3 className="font-serif-editorial mt-3 text-xl text-ink">{drop.title}</h3>
-            <p className="mt-2 text-sm text-ink/55">{drop.vendorName}</p>
-            <p className="font-mono-data mt-3 text-[11px] uppercase tracking-wide text-ink/50">
-              {left > 0 ? `${left} of ${drop.cap} left` : "All gone"}
-            </p>
-          </Link>
-        );
-      })}
     </div>
   );
 }
@@ -320,6 +265,9 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
   const session = await getSession();
   if (session?.role === "vendor") redirect("/vendor/dashboard");
   if (session?.role === "admin") redirect("/admin");
+  // Focus mode: a signed-in traveller goes straight to Explore (Daily Drop
+  // on top, then find and book). Guests still get this short landing page.
+  if (FOCUS_MODE && session?.role === "traveller") redirect("/explore");
 
   // Only ever a traveller session past the redirects above — resolved
   // here (rather than carried in the session cookie) so the Rewards
@@ -408,15 +356,23 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
               </span>
             </h1>
             <p className="mt-6 max-w-sm text-lg text-ink/60">
-              Find places. Discover experiences. Meet people. Build your trip.
+              {FOCUS_MODE
+                ? "Find a place. Book it. Earn Wano Points every time you go."
+                : "Find places. Discover experiences. Meet people. Build your trip."}
             </p>
             <div className="mt-10 flex flex-wrap items-center gap-x-10 gap-y-4">
               <ArrowLink href="/explore" className="text-base font-semibold text-ink">
                 Explore Kampala
               </ArrowLink>
-              <ArrowLink href="/journeys" className="text-base font-semibold text-ink/50 hover:text-ink">
-                Plan a trip
-              </ArrowLink>
+              {FOCUS_MODE ? (
+                <ArrowLink href="/signup" className="text-base font-semibold text-ink/50 hover:text-ink">
+                  Join free
+                </ArrowLink>
+              ) : (
+                <ArrowLink href="/journeys" className="text-base font-semibold text-ink/50 hover:text-ink">
+                  Plan a trip
+                </ArrowLink>
+              )}
             </div>
           </div>
 
@@ -513,6 +469,9 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
         </span>
       </section>
 
+      {/* Focus mode hides Start here, the AFCON promo and Journeys. */}
+      {!FOCUS_MODE && (
+        <>
       {/* Start here — an editorial list, not three matching cards.
           Numerals carry the rank instead of an icon-in-a-circle. */}
       <section className="mx-auto max-w-5xl px-4 py-16 md:px-6">
@@ -653,6 +612,8 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
         )}
 
       </section>
+        </>
+      )}
 
       {/* Wano Rewards — a deliberate navy "membership card" break from the
           paper/ink palette used everywhere else on this page: it's the
@@ -722,6 +683,8 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
         </div>
       </section>
 
+      {!FOCUS_MODE && (
+        <>
       {/* Trending places — same 60/40 asymmetric composition as Journeys
           above, built on the shared PartnerCard (used across the rest of
           the app, so its own markup stays untouched) inside a wider/
@@ -778,6 +741,8 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
           </ArrowLink>
         </span>
       </section>
+        </>
+      )}
     </main>
   );
 }

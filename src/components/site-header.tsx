@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HeaderMessagesLink } from "@/components/header-messages-link";
+import { FOCUS_MODE } from "@/lib/feature-flags";
 import { HeaderNavDropdown } from "@/components/header-nav-dropdown";
 import { HeaderNavLink } from "@/components/header-nav-link";
 import { HeaderSearch } from "@/components/header-search";
@@ -61,7 +62,8 @@ export function SiteHeader({
         <div className="flex items-center gap-3">
           <HeaderSearch />
           {session ? (
-            <HeaderMessagesLink />
+            // Focus mode hides general messages; booking chat stays on each booking page.
+            !FOCUS_MODE && <HeaderMessagesLink />
           ) : (
             <>
               <Link

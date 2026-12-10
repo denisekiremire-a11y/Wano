@@ -162,6 +162,21 @@ export function SignupForm({ referralCode, claimCode }: { referralCode?: string;
         </div>
       )}
 
+      <label className="flex items-start gap-2 text-sm text-forest-800/80">
+        <input type="checkbox" name="acceptTerms" required className="mt-1" />
+        <span>
+          I agree to Wano&apos;s{" "}
+          <Link href="/terms" target="_blank" className="font-medium text-nile-700 hover:underline">
+            Terms of Service
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" target="_blank" className="font-medium text-nile-700 hover:underline">
+            Privacy Policy
+          </Link>
+          .
+        </span>
+      </label>
+
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
 
       <button

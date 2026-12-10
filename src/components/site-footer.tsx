@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { FOCUS_MODE } from "@/lib/feature-flags";
 
-const SUPPORT_EMAIL = "denisekiremire@gmail.com";
+const SUPPORT_EMAIL = "ceo@wano-app.com";
 
 export function SiteFooter() {
   return (
@@ -22,9 +23,11 @@ export function SiteFooter() {
         <Link href="/terms" className="hover:underline">
           Terms of Service
         </Link>
-        <Link href="/how-it-works" className="hover:underline">
-          How it works
-        </Link>
+        {!FOCUS_MODE && (
+          <Link href="/how-it-works" className="hover:underline">
+            How it works
+          </Link>
+        )}
         <Link href="/contact" className="hover:underline">
           Contact
         </Link>

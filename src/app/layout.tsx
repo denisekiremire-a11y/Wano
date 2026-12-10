@@ -23,7 +23,7 @@ import { getOpenReportsCount } from "@/lib/data/moderation";
 import { getPendingSubmissionsCount } from "@/lib/data/submissions";
 import { getVendorPendingBookingsCount, getVendorProfileByUserId } from "@/lib/data/vendor";
 import { withRlsContext } from "@/lib/db-context";
-import { AFCON_CLUB_ENABLED } from "@/lib/feature-flags";
+import { AFCON_CLUB_ENABLED, SHOW_PREVIEW_BANNER } from "@/lib/feature-flags";
 import { getSession } from "@/lib/session";
 import { getLiveAdminLevel } from "@/lib/data/admin";
 import "./globals.css";
@@ -135,7 +135,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ToastProvider>
           <SeasonProvider enabled={AFCON_CLUB_ENABLED} fixtures={fixtures}>
             <AnchorProvider>
-              <PreviewBanner />
+              {SHOW_PREVIEW_BANNER && <PreviewBanner />}
               <SiteHeader session={session} navBadges={navBadges} />
               <SeasonRibbon />
               <div className="has-bottom-nav flex-1">

@@ -1,4 +1,6 @@
-export const PASSPORT_TABS = [
+import { FOCUS_MODE } from "@/lib/feature-flags";
+
+const ALL_PASSPORT_TABS = [
   { key: "stamps", label: "Stamps" },
   { key: "saved", label: "Saved" },
   { key: "posts", label: "Posts" },
@@ -8,4 +10,9 @@ export const PASSPORT_TABS = [
   { key: "account", label: "Settings" },
 ] as const;
 
-export type PassportTabKey = (typeof PASSPORT_TABS)[number]["key"];
+export type PassportTabKey = (typeof ALL_PASSPORT_TABS)[number]["key"];
+
+// Focus mode hides the Posts tab (social posts are off at launch).
+export const PASSPORT_TABS: readonly (typeof ALL_PASSPORT_TABS)[number][] = FOCUS_MODE
+  ? ALL_PASSPORT_TABS.filter((t) => t.key !== "posts")
+  : ALL_PASSPORT_TABS;
