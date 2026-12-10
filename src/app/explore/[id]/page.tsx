@@ -363,7 +363,7 @@ export default async function ListingDetailPage({
               <p className="max-w-2xl text-ink/60">{listing.description}</p>
               {session?.role === "traveller" && <SaveButton listingId={listing.id} initialSaved={saved} />}
             </div>
-            {session?.role === "traveller" && (
+            {!FOCUS_MODE && session?.role === "traveller" && (
               <Link href={`/plans/new?listingId=${listing.id}`} className="mt-3 inline-block text-sm font-semibold text-ember hover:underline">
                 Make a plan with friends →
               </Link>
@@ -414,7 +414,7 @@ export default async function ListingDetailPage({
               </Link>
             )}
 
-            {tags.length > 0 && (
+            {!FOCUS_MODE && tags.length > 0 && (
               <div className="mt-4">
                 <p className="eyebrow text-ink/40">Featured in these journeys</p>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">

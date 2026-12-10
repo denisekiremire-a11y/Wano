@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FOCUS_MODE } from "@/lib/feature-flags";
 import { notFound } from "next/navigation";
 import { BookingThread } from "@/components/booking-thread";
 import { CancelBookingButton } from "@/components/cancel-booking-button";
@@ -186,7 +187,7 @@ export default async function BookingConfirmationPage({
                 in person at the venue)
               </p>
             )}
-            {journey && (
+            {!FOCUS_MODE && journey && (
               <p>
                 Part of your{" "}
                 <Link href={`/journeys/${journey.slug}`} className="font-medium text-ember hover:underline">
@@ -261,7 +262,7 @@ export default async function BookingConfirmationPage({
         )}
 
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {journey && (
+          {!FOCUS_MODE && journey && (
             <Link
               href={`/journeys/${journey.slug}`}
               className="rounded-full border border-ink/20 px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-ink/5"

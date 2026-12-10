@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FOCUS_MODE } from "@/lib/feature-flags";
 import { notFound } from "next/navigation";
 import { ListingItemCard } from "@/components/listing-item-card";
 import { BookingConfirmForm } from "@/components/booking/booking-confirm-form";
@@ -361,7 +362,7 @@ export default async function EventDetailPage({
                   {followedGoing.length} people you follow are going
                 </p>
               )}
-              {session?.role === "traveller" && (
+              {!FOCUS_MODE && session?.role === "traveller" && (
                 <Link href={`/plans/new?eventId=${event.id}`} className="mt-3 inline-block text-sm font-semibold text-ember hover:underline">
                   Make a plan with friends →
                 </Link>
