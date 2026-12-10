@@ -46,6 +46,7 @@ async function signUpWithRef(ref: string) {
   fd.set("email", `fr-new-${suffix()}@test.local`);
   fd.set("password", "WanoTest-12345!");
   fd.set("ref", ref);
+  fd.set("acceptTerms", "on");
   await signupAction({}, fd).catch((e: { url?: string }) => {
     if (!e.url) throw e;
   });

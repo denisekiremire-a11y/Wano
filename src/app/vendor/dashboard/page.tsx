@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FOCUS_MODE } from "@/lib/feature-flags";
 import { getVendorListings, getVendorProfileByUserId } from "@/lib/data/vendor";
 import { getVendorRewards } from "@/lib/data/rewards";
 import { getVendorDropToday } from "@/lib/data/drops";
@@ -110,13 +111,23 @@ export default async function VendorDashboardPage() {
             {rewardRows.length === 1 ? "Reward" : "Rewards"} — manage →
           </p>
         </Link>
-        <Link
-          href="/vendor/dashboard/posts"
-          className="border border-ink/10 bg-white p-5 transition-colors hover:border-ink/25"
-        >
-          <p className="font-serif-editorial text-2xl text-ink">Post</p>
-          <p className="text-sm text-ink/60">Share an update →</p>
-        </Link>
+        {FOCUS_MODE ? (
+          <Link
+            href="/vendor/dashboard/redeem"
+            className="border-2 border-ember bg-white p-5 transition-colors hover:bg-ember/5"
+          >
+            <p className="font-serif-editorial text-2xl text-ink">Scan</p>
+            <p className="text-sm text-ink/60">Scan a customer&apos;s Wano QR →</p>
+          </Link>
+        ) : (
+          <Link
+            href="/vendor/dashboard/posts"
+            className="border border-ink/10 bg-white p-5 transition-colors hover:border-ink/25"
+          >
+            <p className="font-serif-editorial text-2xl text-ink">Post</p>
+            <p className="text-sm text-ink/60">Share an update →</p>
+          </Link>
+        )}
       </div>
 
       {listingRows.length === 0 && (

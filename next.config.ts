@@ -20,7 +20,11 @@ const nextConfig: NextConfig = {
     return [
       { source: "/home", destination: "/explore", permanent: false },
       { source: "/profile", destination: "/passport", permanent: false },
-      { source: "/bookings", destination: "/rewards?tab=bookings", permanent: false },
+      // Focus mode gives /bookings its own page (the Bookings tab); with it
+      // off, bookings live under Rewards as before.
+      ...(process.env.NEXT_PUBLIC_FOCUS_MODE === "false"
+        ? [{ source: "/bookings", destination: "/rewards?tab=bookings", permanent: false }]
+        : []),
       { source: "/settings", destination: "/passport?tab=account", permanent: false },
     ];
   },

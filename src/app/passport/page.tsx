@@ -18,6 +18,7 @@ import { getAreaStamps, getStreakStatus, getWeeklyChallengeStatus } from "@/lib/
 import { STREAK_MILESTONES } from "@/lib/streaks";
 import { LAUNCH_AREAS, STAMP_AREAS } from "@/lib/areas";
 import { PASSPORT_TABS, type PassportTabKey } from "@/lib/passport-tabs";
+import { FOCUS_MODE } from "@/lib/feature-flags";
 import { getSession, type SessionPayload } from "@/lib/session";
 import { getRewardsSummary, getTierStatus } from "@/lib/data/rewards";
 import { TierBadge } from "@/components/tier-badge";
@@ -273,7 +274,7 @@ function StampsTab({
       <section className="border border-ink/10 bg-white p-6">
         <div className="flex items-baseline justify-between gap-3">
           <p className="eyebrow text-ember">This week</p>
-          <span className="flex flex-wrap justify-end gap-x-4">
+          <span className={`flex flex-wrap justify-end gap-x-4 ${FOCUS_MODE ? "hidden" : ""}`}>
             {isCreator && (
               <Link href="/creator/lists" className="text-sm font-semibold text-ember hover:underline">
                 My lists →
@@ -356,6 +357,10 @@ function StampsTab({
           ))}
         </ul>
       </section>
+      {/* Focus mode hides Journeys, so their Passport grid, trails and the
+          grand prize draw go with them. */}
+      {!FOCUS_MODE && (
+        <>
       <div>
         <h2 className="font-serif-editorial text-2xl text-ink">Wano Passport</h2>
         <p className="mt-1 text-sm text-ink/60">
@@ -393,6 +398,8 @@ function StampsTab({
           </p>
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }
@@ -497,21 +504,25 @@ function AccountTab({
       <section className="space-y-4 border border-ink/10 bg-white p-5">
         <h3 className="font-serif-editorial text-lg text-ink">Profile</h3>
         <ProfileEditor name={name} email={email} phone={phone} phoneVerified={phoneVerified} />
-        <div className="border-t border-ink/10 pt-4">
-          <BirthdayEditor dateOfBirth={dateOfBirth} />
-        </div>
+        {!FOCUS_MODE && (
+          <div className="border-t border-ink/10 pt-4">
+            <BirthdayEditor dateOfBirth={dateOfBirth} />
+          </div>
+        )}
       </section>
 
       <section className="space-y-4 border border-ink/10 bg-white p-5">
         <h3 className="font-serif-editorial text-lg text-ink">Preferences</h3>
         <LiteModeToggle />
-        <FeedActivityToggle initialValue={showActivityInFeed} />
+        {!FOCUS_MODE && <FeedActivityToggle initialValue={showActivityInFeed} />}
       </section>
 
-      <section className="space-y-4 border border-ink/10 bg-white p-5">
-        <h3 className="font-serif-editorial text-lg text-ink">Blocked accounts</h3>
-        <BlockedAccountsList blockedList={blockedList} />
-      </section>
+      {!FOCUS_MODE && (
+        <section className="space-y-4 border border-ink/10 bg-white p-5">
+          <h3 className="font-serif-editorial text-lg text-ink">Blocked accounts</h3>
+          <BlockedAccountsList blockedList={blockedList} />
+        </section>
+      )}
 
       <section className="space-y-3 border border-red-700/20 bg-white p-5">
         <h3 className="font-serif-editorial text-lg text-ink">Delete account</h3>

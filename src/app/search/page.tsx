@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FOCUS_MODE } from "@/lib/feature-flags";
 import { formatListingPrice } from "@/lib/currency";
 import { searchEvents } from "@/lib/data/events";
 import { searchJournalPosts } from "@/lib/data/journal";
@@ -18,9 +19,10 @@ export default async function SearchPage({
     ? await Promise.all([
         searchListings({ query }),
         searchEvents(query),
-        searchJourneys(query),
-        searchJournalPosts(query),
-        searchTravellers(query, null),
+        // Focus mode: search covers places and events only.
+        FOCUS_MODE ? Promise.resolve([]) : searchJourneys(query),
+        FOCUS_MODE ? Promise.resolve([]) : searchJournalPosts(query),
+        FOCUS_MODE ? Promise.resolve([]) : searchTravellers(query, null),
       ])
     : [[], [], [], [], []];
 
@@ -139,7 +141,7 @@ export default async function SearchPage({
           </section>
         )}
 
-        {journeyResults.length > 0 && (
+        {!FOCUS_MODE && journeyResults.length > 0 && (
           <section className="mt-10 border-t border-ink/10 pt-6">
             <h2 className="font-serif-editorial text-2xl text-ink">Journeys</h2>
             <div className="mt-3 border-t border-ink/10">

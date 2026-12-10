@@ -1,5 +1,11 @@
 import { ADMIN_MIN_LEVEL, levelMeets, type AdminLevel } from "@/lib/admin-permissions";
 import type { SessionPayload } from "@/lib/session";
+import {
+  FOCUS_HIDDEN_ADMIN_HREFS,
+  FOCUS_HIDDEN_VENDOR_PREFIXES,
+  FOCUS_MODE,
+  isFocusHidden,
+} from "@/lib/feature-flags";
 
 export type NavItem = {
   href: string;
@@ -44,7 +50,18 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
   { href: "/passport", label: "Passport", icon: "stamp" },
 ];
 
-const ADMIN_NAV_ITEMS: (NavItem & { minLevelKey: keyof typeof ADMIN_MIN_LEVEL })[] = [
+// Focus mode (rewards + bookings): 4 tabs. Events fold into Explore, Social
+// is hidden, Bookings gets its own tab, Passport becomes "Me".
+const FOCUS_NAV_ITEMS: NavItem[] = [
+  { href: "/explore", label: "Explore", icon: "compass", matchPrefixes: ["/events", "/drops", "/search"] },
+  { href: "/bookings", label: "Bookings", icon: "calendar" },
+  { href: "/rewards", label: "Rewards", icon: "ticket" },
+  { href: "/passport", label: "Me", icon: "user" },
+];
+
+const TRAVELLER_NAV_ITEMS = FOCUS_MODE ? FOCUS_NAV_ITEMS : PRIMARY_NAV_ITEMS;
+
+const ADMIN_NAV_ITEMS_ALL: (NavItem & { minLevelKey: keyof typeof ADMIN_MIN_LEVEL })[] = [
   { href: "/admin", label: "Overview", icon: "gauge", minLevelKey: "/admin" },
   { href: "/admin/vendors", label: "Vendors", icon: "users", minLevelKey: "/admin/vendors" },
   { href: "/admin/submissions", label: "Submissions", icon: "mail", minLevelKey: "/admin/submissions" },
@@ -72,6 +89,10 @@ const ADMIN_NAV_ITEMS: (NavItem & { minLevelKey: keyof typeof ADMIN_MIN_LEVEL })
   { href: "/admin/accounts", label: "Accounts", icon: "user", minLevelKey: "/admin/accounts" },
   { href: "/admin/action-log", label: "Action log", icon: "file", minLevelKey: "/admin/action-log" },
 ];
+
+const ADMIN_NAV_ITEMS = FOCUS_MODE
+  ? ADMIN_NAV_ITEMS_ALL.filter((item) => !(FOCUS_HIDDEN_ADMIN_HREFS as readonly string[]).includes(item.href))
+  : ADMIN_NAV_ITEMS_ALL;
 
 // Admin's flat list (18 sections) doesn't fit a desktop header — grouped
 // into 5 categories plus a standalone Overview link, each a dropdown that
@@ -108,10 +129,10 @@ export function adminNavGroupsFor(
 
 export function navItemsFor(role: SessionPayload["role"] | "guest", adminLevel?: AdminLevel | null): NavItem[] {
   if (role === "traveller" || role === "guest") {
-    return PRIMARY_NAV_ITEMS;
+    return TRAVELLER_NAV_ITEMS;
   }
   if (role === "vendor") {
-    return [
+    const vendorItems: NavItem[] = [
       { href: "/vendor/dashboard", label: "Overview", icon: "gauge" },
       { href: "/vendor/dashboard/listings", label: "Listings", icon: "grid" },
       { href: "/vendor/dashboard/bookings", label: "Bookings", icon: "ticket" },
@@ -122,6 +143,9 @@ export function navItemsFor(role: SessionPayload["role"] | "guest", adminLevel?:
       { href: "/vendor/dashboard/documents", label: "Documents", icon: "file" },
       { href: "/vendor/dashboard/clubs", label: "Clubs", icon: "users" },
     ];
+    return FOCUS_MODE
+      ? vendorItems.filter((item) => !isFocusHidden(item.href, FOCUS_HIDDEN_VENDOR_PREFIXES))
+      : vendorItems;
   }
   if (role === "admin") {
     // Purely a UI convenience — hides items the viewer can't reach so the
@@ -135,7 +159,7 @@ export function navItemsFor(role: SessionPayload["role"] | "guest", adminLevel?:
   }
   // admin is the only remaining role — the traveller/guest branch above
   // already returns before reaching here.
-  return PRIMARY_NAV_ITEMS;
+  return TRAVELLER_NAV_ITEMS;
 }
 
 export function mobileNavItemsFor(role: SessionPayload["role"] | "guest", adminLevel?: AdminLevel | null): NavItem[] {

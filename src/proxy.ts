@@ -1,5 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/session";
+import {
+  FOCUS_HIDDEN_ADMIN_PREFIXES,
+  FOCUS_HIDDEN_PREFIXES,
+  FOCUS_HIDDEN_VENDOR_PREFIXES,
+  FOCUS_MODE,
+  isFocusHidden,
+} from "@/lib/feature-flags";
 
 // "/social" itself is deliberately absent — the feed is public and
 // indexable per the milestone brief, while its club sub-pages stay
@@ -20,6 +27,21 @@ const roleForPrefix = (pathname: string): "traveller" | "vendor" | "admin" | nul
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Focus mode: hidden features send people somewhere useful instead of
+  // showing a page that is no longer part of the app.
+  if (FOCUS_MODE) {
+    if (isFocusHidden(pathname, FOCUS_HIDDEN_PREFIXES)) {
+      return NextResponse.redirect(new URL("/explore", request.url));
+    }
+    if (isFocusHidden(pathname, FOCUS_HIDDEN_VENDOR_PREFIXES)) {
+      return NextResponse.redirect(new URL("/vendor/dashboard", request.url));
+    }
+    if (isFocusHidden(pathname, FOCUS_HIDDEN_ADMIN_PREFIXES)) {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
+  }
+
   const requiredRole = roleForPrefix(pathname);
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySession(token) : null;
@@ -53,5 +75,21 @@ export const config = {
     "/admin/:path*",
     "/login",
     "/signup",
+    // Focus-mode hidden routes (see FOCUS_HIDDEN_PREFIXES) — the matcher
+    // must be static, so these are listed here; they pass straight
+    // through when focus mode is off.
+    "/social/:path*",
+    "/messages/:path*",
+    "/crew/:path*",
+    "/plans/:path*",
+    "/creator/:path*",
+    "/lists/:path*",
+    "/journeys/:path*",
+    "/journal/:path*",
+    "/discover/:path*",
+    "/verified/:path*",
+    "/how-it-works/:path*",
+    "/profile/:path*",
+    "/afcon/:path*",
   ],
 };

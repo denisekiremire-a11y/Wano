@@ -11,7 +11,7 @@ import { GettingThere, type TransportOption } from "@/components/afcon/getting-t
 import { getBirthdayPerksForListing } from "@/lib/data/birthday";
 import { CANCELLATION_CUTOFF_HOURS, REQUEST_EXPIRY_HOURS } from "@/lib/booking-config";
 import { formatListingPrice, formatMinor } from "@/lib/currency";
-import { AFCON_CLUB_ENABLED } from "@/lib/feature-flags";
+import { AFCON_CLUB_ENABLED, FOCUS_MODE } from "@/lib/feature-flags";
 import {
   getInterestedTravellers,
   getJourneysFeaturingListing,
@@ -212,7 +212,7 @@ export default async function ListingDetailPage({
               {vendor.businessName} · {vendor.location}
             </p>
             <VerifiedBadge status={vendor.accreditationStatus} className="bg-white/15 text-white" />
-            <BestPriceBadge show={vendor.bestPriceOnWano} className="bg-white/15 text-white" />
+            <BestPriceBadge show={!FOCUS_MODE && vendor.bestPriceOnWano} className="bg-white/15 text-white" />
           </div>
           {rating.count > 0 && (
             <div className="mt-2">
@@ -243,7 +243,7 @@ export default async function ListingDetailPage({
       )}
 
       <section className="mx-auto max-w-3xl px-4 py-10 md:px-6">
-        {rawSearchParams.group === "1" && <GroupBookingBanner />}
+        {!FOCUS_MODE && rawSearchParams.group === "1" && <GroupBookingBanner />}
         {isReviewMode && reviewDraft && reviewTotals ? (
           <div className="max-w-md">
             <Link href={`/explore/${listing.id}#book`} className="eyebrow text-ink/40 hover:text-ink">
@@ -363,7 +363,7 @@ export default async function ListingDetailPage({
               <p className="max-w-2xl text-ink/60">{listing.description}</p>
               {session?.role === "traveller" && <SaveButton listingId={listing.id} initialSaved={saved} />}
             </div>
-            {session?.role === "traveller" && (
+            {!FOCUS_MODE && session?.role === "traveller" && (
               <Link href={`/plans/new?listingId=${listing.id}`} className="mt-3 inline-block text-sm font-semibold text-ember hover:underline">
                 Make a plan with friends →
               </Link>
@@ -414,7 +414,7 @@ export default async function ListingDetailPage({
               </Link>
             )}
 
-            {tags.length > 0 && (
+            {!FOCUS_MODE && tags.length > 0 && (
               <div className="mt-4">
                 <p className="eyebrow text-ink/40">Featured in these journeys</p>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -485,7 +485,7 @@ export default async function ListingDetailPage({
                   preselectedItemId={itemParam}
                   travellerDisplayName={travellerDisplayName}
                   myClaimedRewards={myClaimedRewards}
-                  birthdayPerks={birthdayPerks}
+                  birthdayPerks={FOCUS_MODE ? [] : birthdayPerks}
                   hasBirthdaySet={hasBirthdaySet}
                   allowsPreorder={typeDetails.restaurant?.allowsPreorder ?? false}
                   slotPicker={slotPickerElement}
@@ -553,6 +553,7 @@ export default async function ListingDetailPage({
               )}
             </section>
 
+            {!FOCUS_MODE && (
             <div className="mt-10 border-t border-ink/10 pt-6">
               <h2 className="font-serif-editorial text-2xl text-ink">People interested</h2>
               <p className="mt-2 flex items-center gap-2 text-ink/50">
@@ -567,6 +568,7 @@ export default async function ListingDetailPage({
                 </p>
               )}
             </div>
+            )}
 
             {AFCON_CLUB_ENABLED && <GettingThere transportOptions={transportOptions} />}
           </>
@@ -698,6 +700,7 @@ export default async function ListingDetailPage({
               </div>
             </section>
 
+            {!FOCUS_MODE && (
             <section className="mt-10 border-t border-ink/10 pt-6">
               <h2 className="font-serif-editorial text-2xl text-ink">What people are saying</h2>
               <p className="mt-1 text-sm text-ink/50">
@@ -739,6 +742,7 @@ export default async function ListingDetailPage({
                 )}
               </div>
             </section>
+            )}
           </div>
         )}
           </>

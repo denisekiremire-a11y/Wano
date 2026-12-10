@@ -25,6 +25,7 @@ import { generateReferralCode } from "@/lib/referral";
 import { clearSessionCookie, createSessionCookie } from "@/lib/session";
 import { uniqueUsername } from "@/lib/username";
 import { loginSchema, signupSchema, type ActionState } from "@/lib/validation";
+import { FOCUS_MODE } from "@/lib/feature-flags";
 
 const MAX_FAILED_ATTEMPTS = 5;
 const ATTEMPT_WINDOW_MINUTES = 15;
@@ -140,6 +141,10 @@ export async function signupAction(_prev: ActionState, formData: FormData): Prom
           email: formData.get("email"),
           password: formData.get("password"),
         };
+
+  if (formData.get("acceptTerms") !== "on") {
+    return { error: "Please agree to the Terms of Service and Privacy Policy to create an account." };
+  }
 
   const parsed = signupSchema.safeParse(raw);
   if (!parsed.success) {
@@ -288,7 +293,8 @@ export async function signupAction(_prev: ActionState, formData: FormData): Prom
     adminLevel: null,
   });
 
-  redirect(parsed.data.role === "vendor" ? "/vendor/dashboard" : "/onboarding");
+  // Focus mode: travellers skip the 3-step onboarding and land on Explore.
+  redirect(parsed.data.role === "vendor" ? "/vendor/dashboard" : FOCUS_MODE ? "/explore" : "/onboarding");
 }
 
 export async function logoutAction() {

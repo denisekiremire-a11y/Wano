@@ -7,7 +7,9 @@ import { JourneyArt } from "@/components/journey-art";
 import { PartnerCard } from "@/components/partner-card";
 import { PartnerSearchForm } from "@/components/partner-search-form";
 import { getBirthdayPerksForListings } from "@/lib/data/birthday";
-import { AFCON_CLUB_ENABLED } from "@/lib/feature-flags";
+import { AFCON_CLUB_ENABLED, FOCUS_MODE } from "@/lib/feature-flags";
+import { DailyDropStrip } from "@/components/daily-drop-strip";
+import { getHomeDrops, getHomeXpDrops } from "@/lib/data/drops";
 import {
   getDistinctListingLocations,
   getJourneyTagsForListings,
@@ -62,11 +64,13 @@ export default async function ExplorePage({
 
   const validType = validTypes.includes(type as ListingType) ? (type as ListingType) : undefined;
 
-  const [rawResults, locations, journeyList, creatorLists] = await Promise.all([
+  const [rawResults, locations, journeyList, creatorLists, drops, xpDrops] = await Promise.all([
     searchListings({ type: validType, location: location || undefined, query: q || undefined }),
     getDistinctListingLocations(),
     getJourneys(),
-    getPublishedCreatorLists({ limit: 4 }),
+    FOCUS_MODE ? Promise.resolve([]) : getPublishedCreatorLists({ limit: 4 }),
+    getHomeDrops(),
+    getHomeXpDrops(),
   ]);
 
   // "Wano Verified" toggle: has a live discount/freebie — the same
@@ -124,11 +128,12 @@ export default async function ExplorePage({
             <div className="lg:col-span-7">
               <p className="eyebrow text-ember">Explore Wano</p>
               <h1 className="font-serif-editorial mt-3 text-4xl leading-[0.98] text-ink md:text-5xl">
-                Places, experiences and journeys near you.
+                {FOCUS_MODE ? "Find a place. Book it. Earn points." : "Places, experiences and journeys near you."}
               </h1>
               <p className="mt-4 max-w-md text-ink/60">
-                Every place here is Wano-verified. Browse by type below, or dive into one of the
-                five curated Wano Journeys.
+                {FOCUS_MODE
+                  ? "Every place here is Wano-verified. Book, pay at the venue, show your QR and collect Wano Points."
+                  : "Every place here is Wano-verified. Browse by type below, or dive into one of the five curated Wano Journeys."}
               </p>
             </div>
 
@@ -146,6 +151,14 @@ export default async function ExplorePage({
                   {v.label}
                 </Link>
               ))}
+              {FOCUS_MODE && (
+                <Link
+                  href="/events"
+                  className="eyebrow border-b-2 border-transparent pb-1 text-ink/40 transition-colors hover:text-ink"
+                >
+                  Events
+                </Link>
+              )}
               <span className="hidden h-3.5 w-px bg-ink/15 sm:block" />
               <Link
                 href={buildHref({ verified: !verifiedOnly })}
@@ -158,6 +171,15 @@ export default async function ExplorePage({
             </nav>
           </div>
 
+          {FOCUS_MODE && (
+            <DailyDropStrip
+              today={drops.today}
+              tomorrow={drops.tomorrow}
+              xpToday={xpDrops.today}
+              xpTomorrow={xpDrops.tomorrow}
+            />
+          )}
+
           {AFCON_CLUB_ENABLED && (
             <div className="mt-10">
               <AfconPromoCard />
@@ -166,7 +188,7 @@ export default async function ExplorePage({
         </div>
       </section>
 
-      {activeView === "all" && (
+      {activeView === "all" && !FOCUS_MODE && (
         <section className="border-b border-ink/10">
           <div className="mx-auto max-w-6xl px-4 py-12 md:px-6">
             <p className="eyebrow text-ember">Five itineraries</p>
@@ -290,7 +312,9 @@ export default async function ExplorePage({
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {results.map((item) => {
-              const tags = journeyTagsByListing.get(item.listing.id) ?? [];
+              // Focus mode hides Journeys, so a Journey can no longer be
+              // completed to unlock a perk — signing in is enough.
+              const tags = FOCUS_MODE ? [] : (journeyTagsByListing.get(item.listing.id) ?? []);
               const unlocked =
                 session != null &&
                 (tags.length === 0 || tags.some((t) => unlockedJourneyIds.has(t.id)));
@@ -303,7 +327,7 @@ export default async function ExplorePage({
                   session={session}
                   rating={ratings.get(item.listing.id)}
                   saved={savedIds.has(item.listing.id)}
-                  birthdayPerk={birthdayPerks.get(item.listing.id)?.[0]}
+                  birthdayPerk={FOCUS_MODE ? undefined : birthdayPerks.get(item.listing.id)?.[0]}
                   coverImageId={imagesByListing.get(item.listing.id)?.[0]}
                 />
               );
